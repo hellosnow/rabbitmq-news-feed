@@ -1,0 +1,175 @@
+{
+  "metadata": {
+    "assessmentTool": "AppCAT",
+    "assessmentToolVersion": "manual-analysis",
+    "timestamp": "2026-03-20T04:44:48.269Z",
+    "target": "Any",
+    "workspace": "/home/runner/work/rabbitmq-news-feed/rabbitmq-news-feed"
+  },
+  "application": {
+    "name": "RabbitMQ News Feed Demo",
+    "language": "Java",
+    "buildSystem": "Maven",
+    "javaVersion": "1.8",
+    "modules": [
+      {
+        "name": "demo",
+        "artifactId": "demo",
+        "groupId": "com.example",
+        "version": "1.0",
+        "packaging": "war",
+        "description": "RabbitMQ consumer and WebSocket server exposing a news feed via browser WebSocket"
+      },
+      {
+        "name": "democlient",
+        "artifactId": "democlient",
+        "groupId": "com.example",
+        "version": "1.0",
+        "packaging": "jar",
+        "description": "Command-line RabbitMQ publisher that sends news messages to the queue"
+      }
+    ],
+    "frameworks": [
+      "Servlet API 3.1",
+      "javax.websocket 1.1",
+      "RabbitMQ AMQP Client 5.16.0",
+      "Gson 2.8.9",
+      "Jetty 9.4.48 (embedded, dev)"
+    ],
+    "dependencies": [
+      {
+        "groupId": "com.rabbitmq",
+        "artifactId": "amqp-client",
+        "version": "5.16.0"
+      },
+      {
+        "groupId": "javax.websocket",
+        "artifactId": "javax.websocket-api",
+        "version": "1.1"
+      },
+      {
+        "groupId": "javax.servlet",
+        "artifactId": "javax.servlet-api",
+        "version": "3.1.0"
+      },
+      {
+        "groupId": "com.google.code.gson",
+        "artifactId": "gson",
+        "version": "2.8.9"
+      },
+      {
+        "groupId": "junit",
+        "artifactId": "junit",
+        "version": "4.11",
+        "scope": "test"
+      }
+    ]
+  },
+  "summary": {
+    "totalIssues": 7,
+    "critical": 1,
+    "high": 3,
+    "medium": 2,
+    "low": 1,
+    "cloudReadinessScore": 2,
+    "cloudReadinessLevel": "Low",
+    "migrationEffort": "Medium"
+  },
+  "issues": [
+    {
+      "id": "APPCAT-001",
+      "severity": "critical",
+      "category": "Configuration",
+      "title": "Hardcoded RabbitMQ hostname",
+      "description": "The RabbitMQ host is hardcoded as 'localhost' in both RabbitMQConsumer.java and App.java. In a cloud or containerised environment, services communicate via DNS names or environment variables, not localhost.",
+      "affectedFiles": [
+        "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java:14",
+        "democlient/src/main/java/com/example/App.java:17"
+      ],
+      "recommendation": "Replace hardcoded hostname with an environment variable (e.g., RABBITMQ_HOST) so the application can be configured at runtime without code changes.",
+      "effort": "Low"
+    },
+    {
+      "id": "APPCAT-002",
+      "severity": "high",
+      "category": "Containerization",
+      "title": "No Dockerfile or container definition",
+      "description": "Neither module contains a Dockerfile, docker-compose.yml, or any container specification. Cloud deployments (AKS, ACA, App Service) require the application to be packaged as a container image.",
+      "affectedFiles": [],
+      "recommendation": "Create Dockerfiles for both the demo WAR application (using a servlet container such as Tomcat or Jetty) and the democlient JAR. Add a docker-compose.yml for local development.",
+      "effort": "Medium"
+    },
+    {
+      "id": "APPCAT-003",
+      "severity": "high",
+      "category": "Java Version",
+      "title": "Java 8 target — end-of-mainstream-support",
+      "description": "Both Maven modules target Java 1.8. Java 8 has reached end of mainstream support for most distributions and lacks modern language features, performance improvements, and long-term security patches available in Java 17 or 21 (current LTS).",
+      "affectedFiles": [
+        "demo/pom.xml:18-19",
+        "democlient/pom.xml:17-18"
+      ],
+      "recommendation": "Upgrade to Java 17 or Java 21 LTS. Update maven.compiler.source/target (or use maven.compiler.release). Verify javax.* → jakarta.* migration requirements for newer servlet/websocket containers.",
+      "effort": "Medium"
+    },
+    {
+      "id": "APPCAT-004",
+      "severity": "high",
+      "category": "API Migration",
+      "title": "javax.* namespace APIs — not compatible with Jakarta EE 9+",
+      "description": "The application uses javax.servlet and javax.websocket packages. From Jakarta EE 9 onwards these were renamed to jakarta.servlet and jakarta.websocket. Modern container runtimes (Tomcat 10+, Jetty 11+, WildFly 27+) require the jakarta.* namespace.",
+      "affectedFiles": [
+        "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java:5-7",
+        "demo/src/main/java/com/example/websocket/NewsWebSocket.java:3-4"
+      ],
+      "recommendation": "Migrate to Jakarta EE 9+ APIs (jakarta.servlet.*, jakarta.websocket.*) and update dependencies to their Jakarta-compatible versions.",
+      "effort": "Low"
+    },
+    {
+      "id": "APPCAT-005",
+      "severity": "medium",
+      "category": "Configuration",
+      "title": "No externalised configuration mechanism",
+      "description": "Configuration values (queue name, host) are defined as hard-coded string constants. There is no use of environment variables, system properties, or an external configuration file.",
+      "affectedFiles": [
+        "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java:14-15",
+        "democlient/src/main/java/com/example/App.java:17-18"
+      ],
+      "recommendation": "Adopt an externalised configuration approach using System.getenv() or a framework such as Spring Boot's @Value / application.properties, or MicroProfile Config.",
+      "effort": "Low"
+    },
+    {
+      "id": "APPCAT-006",
+      "severity": "medium",
+      "category": "Observability",
+      "title": "No health checks, metrics, or structured logging",
+      "description": "The application relies entirely on System.out.println / System.err.println for logging and provides no health-check endpoint, liveness/readiness probes, or metrics. This makes cloud deployments (Kubernetes, ACA) unable to determine service health.",
+      "affectedFiles": [
+        "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java",
+        "demo/src/main/java/com/example/websocket/NewsWebSocket.java"
+      ],
+      "recommendation": "Introduce a structured logging framework (SLF4J + Logback). Add a /health HTTP endpoint for liveness/readiness probes. Consider exposing metrics via Micrometer or MicroProfile Metrics.",
+      "effort": "Medium"
+    },
+    {
+      "id": "APPCAT-007",
+      "severity": "low",
+      "category": "Architecture",
+      "title": "Direct AMQP connection — no connection pooling or retry logic",
+      "description": "RabbitMQConsumer opens a single AMQP connection and channel at application startup with no retry, reconnect, or connection-pool strategy. If RabbitMQ becomes temporarily unavailable the application cannot recover without a restart.",
+      "affectedFiles": [
+        "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java:20-72"
+      ],
+      "recommendation": "Add connection retry logic (exponential back-off) or migrate to a higher-level messaging library such as Spring AMQP / Spring Boot Starter AMQP that handles reconnection automatically.",
+      "effort": "Low"
+    }
+  ],
+  "recommendations": [
+    "Containerise both modules with Dockerfiles and use environment variables for all configuration.",
+    "Upgrade Java to 17 or 21 LTS and migrate javax.* packages to jakarta.* for compatibility with modern runtimes.",
+    "Replace System.out/err logging with SLF4J + Logback and add HTTP health-check endpoints.",
+    "Add connection-retry / reconnect logic for the RabbitMQ AMQP client.",
+    "For Azure deployment, consider replacing self-hosted RabbitMQ with Azure Service Bus (fully managed, scalable messaging) and hosting the web application on Azure App Service or Azure Container Apps.",
+    "Consider migrating to Spring Boot which provides auto-configuration for RabbitMQ (Spring AMQP), embedded Tomcat, externalised configuration, health checks (Actuator), and easy containerisation."
+  ]
+}
