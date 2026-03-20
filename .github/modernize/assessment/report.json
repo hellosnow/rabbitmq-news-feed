@@ -1,0 +1,195 @@
+{
+  "metadata": {
+    "tool": "AppCAT",
+    "version": "1.0.0",
+    "timestamp": "2026-03-20T06:43:49Z",
+    "workspace": "/home/runner/work/rabbitmq-news-feed/rabbitmq-news-feed",
+    "target": "Azure"
+  },
+  "summary": {
+    "totalIssues": 8,
+    "mandatory": 3,
+    "optional": 3,
+    "potential": 2,
+    "informational": 0,
+    "categories": {
+      "cloud-mandatory": 3,
+      "cloud-optional": 3,
+      "cloud-potential": 2
+    }
+  },
+  "projects": [
+    {
+      "name": "demo",
+      "path": "demo/pom.xml",
+      "type": "Java Web Application (WAR)",
+      "framework": "Servlet/WebSocket",
+      "javaVersion": "1.8",
+      "dependencies": [
+        "com.rabbitmq:amqp-client:5.16.0",
+        "javax.websocket:javax.websocket-api:1.1",
+        "javax.servlet:javax.servlet-api:3.1.0",
+        "com.google.code.gson:gson:2.8.9"
+      ],
+      "issues": [
+        {
+          "id": "demo-001",
+          "category": "cloud-mandatory",
+          "severity": "mandatory",
+          "title": "Hard-coded RabbitMQ host configuration",
+          "description": "The RabbitMQ host is hard-coded as 'localhost' in RabbitMQConsumer.java. In a cloud environment, service endpoints should be externalized via environment variables or configuration services to enable dynamic service discovery and environment-specific configurations.",
+          "file": "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java",
+          "line": 14,
+          "effort": "3",
+          "recommendation": "Replace the hard-coded 'localhost' value with an environment variable (e.g., System.getenv(\"RABBITMQ_HOST\")) or use a cloud configuration service. For Azure, consider using Azure Service Bus as a managed messaging alternative to self-hosted RabbitMQ.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview"
+          ]
+        },
+        {
+          "id": "demo-002",
+          "category": "cloud-mandatory",
+          "severity": "mandatory",
+          "title": "Java EE Servlet API dependency",
+          "description": "The application uses javax.servlet API (Java EE / Jakarta EE legacy namespace). This may require migration to jakarta.servlet for compatibility with modern Java runtimes and Azure App Service.",
+          "file": "demo/pom.xml",
+          "line": 43,
+          "effort": "5",
+          "recommendation": "Migrate from javax.servlet to jakarta.servlet namespace (Jakarta EE 9+). Update pom.xml to use jakarta.servlet-api dependency.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/developer/java/migration/migrate-tomcat-to-azure-app-service"
+          ]
+        },
+        {
+          "id": "demo-003",
+          "category": "cloud-mandatory",
+          "severity": "mandatory",
+          "title": "Java EE WebSocket API dependency",
+          "description": "The application uses javax.websocket API (Java EE / Jakarta EE legacy namespace). This may require migration to jakarta.websocket for compatibility with modern Java runtimes.",
+          "file": "demo/pom.xml",
+          "line": 37,
+          "effort": "5",
+          "recommendation": "Migrate from javax.websocket to jakarta.websocket namespace (Jakarta EE 9+).",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/developer/java/migration/migrate-tomcat-to-azure-app-service"
+          ]
+        },
+        {
+          "id": "demo-004",
+          "category": "cloud-optional",
+          "severity": "optional",
+          "title": "Self-managed RabbitMQ dependency",
+          "description": "The application connects to a self-managed RabbitMQ instance. In a cloud deployment, consider using a managed messaging service for better reliability, scalability, and reduced operational overhead.",
+          "file": "demo/src/main/java/com/example/rabbitmq/RabbitMQConsumer.java",
+          "line": 1,
+          "effort": "8",
+          "recommendation": "Consider migrating to Azure Service Bus or Azure Event Hubs as a fully managed messaging service alternative. Both support AMQP protocol and provide auto-scaling capabilities.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/service-bus-messaging/",
+            "https://learn.microsoft.com/en-us/azure/event-hubs/"
+          ]
+        },
+        {
+          "id": "demo-005",
+          "category": "cloud-optional",
+          "severity": "optional",
+          "title": "WAR packaging - consider containerization",
+          "description": "The application is packaged as a WAR file, requiring an external servlet container. For cloud deployment, containerization (Docker) or migration to an embedded server framework is recommended.",
+          "file": "demo/pom.xml",
+          "line": 10,
+          "effort": "5",
+          "recommendation": "Consider migrating to Spring Boot with an embedded server (Tomcat/Jetty), or containerize the existing WAR using a Docker image with Tomcat/Jetty base image for Azure Container Apps or Azure App Service.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/app-service/quickstart-java",
+            "https://learn.microsoft.com/en-us/azure/container-apps/"
+          ]
+        },
+        {
+          "id": "demo-006",
+          "category": "cloud-potential",
+          "severity": "potential",
+          "title": "Java 8 target version",
+          "description": "The project compiles targeting Java 8. Upgrading to a more recent LTS version (Java 11, 17, or 21) is recommended for better cloud compatibility, security patches, and performance improvements.",
+          "file": "demo/pom.xml",
+          "line": 18,
+          "effort": "3",
+          "recommendation": "Upgrade Java source/target compatibility to Java 17 or Java 21 (current LTS versions). Azure App Service and Azure Spring Apps support Java 17 and 21.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/app-service/configure-language-java"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "democlient",
+      "path": "democlient/pom.xml",
+      "type": "Java Application (JAR)",
+      "framework": "Console Application",
+      "javaVersion": "1.8",
+      "dependencies": [
+        "com.rabbitmq:amqp-client:5.16.0"
+      ],
+      "issues": [
+        {
+          "id": "client-001",
+          "category": "cloud-mandatory",
+          "severity": "mandatory",
+          "title": "Hard-coded RabbitMQ host configuration",
+          "description": "The RabbitMQ host is hard-coded as 'localhost' in App.java. In a cloud environment, service endpoints must be externalized via environment variables.",
+          "file": "democlient/src/main/java/com/example/App.java",
+          "line": 17,
+          "effort": "2",
+          "recommendation": "Replace the hard-coded 'localhost' with an environment variable (e.g., System.getenv(\"RABBITMQ_HOST\")). For Azure, externalize configuration using Azure App Configuration or environment variables.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/azure-app-configuration/"
+          ]
+        },
+        {
+          "id": "client-002",
+          "category": "cloud-optional",
+          "severity": "optional",
+          "title": "Console-based interactive input",
+          "description": "The application uses stdin (BufferedReader on System.in) for interactive user input. This pattern is not suitable for cloud-native deployments.",
+          "file": "democlient/src/main/java/com/example/App.java",
+          "line": 40,
+          "effort": "5",
+          "recommendation": "Refactor the client to accept input via REST API, message queue trigger, or scheduled tasks, which are more suitable for cloud deployment. Consider Azure Functions for event-driven processing.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/azure-functions/"
+          ]
+        },
+        {
+          "id": "client-003",
+          "category": "cloud-potential",
+          "severity": "potential",
+          "title": "Java 8 target version",
+          "description": "The project compiles targeting Java 8. Upgrading to a more recent LTS version is recommended.",
+          "file": "democlient/pom.xml",
+          "line": 17,
+          "effort": "2",
+          "recommendation": "Upgrade Java source/target compatibility to Java 17 or Java 21.",
+          "links": [
+            "https://learn.microsoft.com/en-us/azure/developer/java/"
+          ]
+        }
+      ]
+    }
+  ],
+  "cloudReadiness": {
+    "score": 42,
+    "level": "Low",
+    "migrationEffort": "Medium",
+    "estimatedStoryPoints": 38,
+    "blockers": [
+      "Hard-coded service hostnames prevent dynamic cloud deployment",
+      "Java EE namespace dependencies may require significant refactoring"
+    ],
+    "recommendations": [
+      "Externalize all configuration (hostnames, ports, credentials) using environment variables",
+      "Migrate from javax.* to jakarta.* namespaces for Java EE APIs",
+      "Consider replacing self-managed RabbitMQ with Azure Service Bus",
+      "Upgrade Java version to 17 or 21",
+      "Containerize the application for cloud deployment"
+    ]
+  }
+}
